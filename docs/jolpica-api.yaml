@@ -1,0 +1,3799 @@
+openapi: 3.0.3
+info:
+  title: jolpica-f1 API
+  version: 20261226151808-988782f
+  description: API for Formula 1 data.
+paths:
+  /data/dumps/download/:
+    get:
+      operationId: data_dumps_download_retrieve
+      description: Get an overview of available database dumps including available
+        types, the latest dump for each type, delayed dumps, and delay configuration.
+        This endpoint is public and requires no authentication.
+      summary: Get dumps overview
+      tags:
+      - dumps
+      security:
+      - knoxApiToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DumpsOverviewResponse'
+          description: ''
+  /data/dumps/download/delayed/:
+    get:
+      operationId: data_dumps_download_delayed_retrieve
+      description: Automatically redirects to download a database dump that is at
+        least 14 days old. This endpoint is public and requires no authentication.
+        If no dumps older than 14 days exist, returns the oldest available dump of
+        the specified type.
+      summary: Download delayed database dump
+      parameters:
+      - in: query
+        name: dump_type
+        schema:
+          type: string
+        description: Type of database dump to download (e.g., 'csv', 'sql'). Defaults
+          to 'csv'.
+      tags:
+      - dumps
+      security:
+      - knoxApiToken: []
+      responses:
+        '302':
+          description: Redirect to S3 download URL
+        '404':
+          description: No dumps available
+  /data/dumps/download/latest/:
+    get:
+      operationId: data_dumps_download_latest_retrieve
+      description: Automatically redirects to download the most recent completed database
+        dump. Requires authentication and 'can_download_latest_dump' permission. Optionally
+        specify dump_type to get the latest dump of a specific type.
+      summary: Download latest database dump
+      parameters:
+      - in: query
+        name: dump_type
+        schema:
+          type: string
+        description: Type of database dump to download (e.g., 'csv', 'sql'). If not
+          specified, returns the latest dump of any type.
+      tags:
+      - dumps
+      security:
+      - knoxApiToken: []
+      responses:
+        '302':
+          description: Redirect to S3 download URL
+        '404':
+          description: No dumps available
+  /f1/alpha/core/circuits/:
+    get:
+      operationId: alpha_core_circuits_list
+      description: Provides a paginated list of all F1 circuits. Can be filtered by
+        year (circuits used in a specific season) and country code.
+      summary: List all F1 Circuits
+      parameters:
+      - in: query
+        name: country_code
+        schema:
+          type: string
+        description: Filter by ISO 3166-1 alpha-3 country code
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Filter by circuits that appeared in a specific season year
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCircuitSummaryList'
+          description: ''
+  /f1/alpha/core/circuits/{api_id}/:
+    get:
+      operationId: alpha_core_circuits_retrieve
+      description: Provides detailed information for a specific circuit.
+      summary: Get F1 Circuit Detail
+      parameters:
+      - in: path
+        name: api_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailResponse[CircuitSummary]'
+          description: ''
+  /f1/alpha/core/drivers/:
+    get:
+      operationId: alpha_core_drivers_list
+      description: Provides a paginated list of all F1 drivers with their team history.
+        Can be filtered by season year, team, country code, and driver role.
+      summary: List all F1 Drivers
+      parameters:
+      - in: query
+        name: country_code
+        schema:
+          type: string
+        description: Filter by ISO 3166-1 alpha-3 country code
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: role
+        schema:
+          type: integer
+        description: Filter by driver role (0=Permanent, 1=Reserve, 2=Junior)
+      - in: query
+        name: team_id
+        schema:
+          type: string
+        description: Filter drivers who drove for a specific team (by team API ID)
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Filter drivers who competed in a specific season year
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDriverSummaryList'
+          description: ''
+  /f1/alpha/core/drivers/{api_id}/:
+    get:
+      operationId: alpha_core_drivers_retrieve
+      description: Provides detailed information for a specific driver, including
+        complete team history across all seasons.
+      summary: Get F1 Driver Detail
+      parameters:
+      - in: path
+        name: api_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailResponse[DriverSummary]'
+          description: ''
+  /f1/alpha/core/laps/:
+    get:
+      operationId: alpha_core_laps_list
+      description: 'Provides a paginated list of all F1 laps with session entry and
+        pit stop information. Includes lap times in three formats: ISO 8601 duration,
+        human-readable string, and milliseconds. At least one of year, session_id,
+        session_entry_id, driver_id or team_id is required.'
+      summary: List all F1 Laps
+      parameters:
+      - in: query
+        name: driver_id
+        schema:
+          type: string
+        description: Filter by driver API ID
+      - in: query
+        name: has_pit_stop
+        schema:
+          type: boolean
+        description: Filter laps that have pit stops
+      - in: query
+        name: is_fastest_lap
+        schema:
+          type: boolean
+        description: Filter to show only fastest laps
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: session_entry_id
+        schema:
+          type: string
+        description: Filter by session entry API ID
+      - in: query
+        name: session_id
+        schema:
+          type: string
+        description: Filter by session API ID
+      - in: query
+        name: session_type
+        schema:
+          type: string
+        description: Filter by session type codes (e.g., R, Q, FP1)
+      - in: query
+        name: team_id
+        schema:
+          type: string
+        description: Filter by team API ID
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Filter by season year
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLapSummaryList'
+          description: ''
+  /f1/alpha/core/laps/{api_id}/:
+    get:
+      operationId: alpha_core_laps_retrieve
+      description: Provides detailed information for a specific lap, including timing
+        data and pit stop information.
+      summary: Get F1 Lap Detail
+      parameters:
+      - in: path
+        name: api_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailResponse[LapSummary]'
+          description: ''
+  /f1/alpha/core/pit-stops/:
+    get:
+      operationId: alpha_core_pit_stops_list
+      description: 'Provides a paginated list of all F1 pit stops with driver, team,
+        session, round, and lap information. Includes pit stop duration in three formats:
+        ISO 8601 duration, human-readable string, and milliseconds.'
+      summary: List all F1 Pit Stops
+      parameters:
+      - in: query
+        name: driver_id
+        schema:
+          type: string
+        description: Filter by driver API ID
+      - in: query
+        name: lap_number
+        schema:
+          type: integer
+        description: 'Filter by lap number (min: 1)'
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: round_id
+        schema:
+          type: string
+        description: Filter by round API ID
+      - in: query
+        name: session_id
+        schema:
+          type: string
+        description: Filter by session API ID
+      - in: query
+        name: stop_number
+        schema:
+          type: integer
+        description: 'Filter by pit stop number (min: 1)'
+      - in: query
+        name: team_id
+        schema:
+          type: string
+        description: Filter by team API ID
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Filter by season year
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPitStopSummaryList'
+          description: ''
+  /f1/alpha/core/pit-stops/{api_id}/:
+    get:
+      operationId: alpha_core_pit_stops_retrieve
+      description: Provides detailed information for a specific pit stop, including
+        timing data and context (driver, team, session, round, and lap).
+      summary: Get F1 Pit Stop Detail
+      parameters:
+      - in: path
+        name: api_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailResponse[PitStopSummary]'
+          description: ''
+  /f1/alpha/core/rounds/:
+    get:
+      operationId: alpha_core_rounds_list
+      description: Provides a paginated list of all F1 rounds with circuit, season,
+        and session information.
+      summary: List all F1 Rounds
+      parameters:
+      - in: query
+        name: driver_id
+        schema:
+          type: string
+        description: Filter by driver API ID
+      - in: query
+        name: is_cancelled
+        schema:
+          type: boolean
+        description: Filter by cancellation status
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: race_number
+        schema:
+          type: integer
+        description: 'Filter by overall race number (min: 1)'
+      - in: query
+        name: round_number
+        schema:
+          type: integer
+        description: 'Filter by round number within season (min: 1)'
+      - in: query
+        name: team_id
+        schema:
+          type: string
+        description: Filter by team API ID
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Filter by season year
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRoundSummaryList'
+          description: ''
+  /f1/alpha/core/rounds/{api_id}/:
+    get:
+      operationId: alpha_core_rounds_retrieve
+      description: Provides detailed information for a specific round, including circuit,
+        season, and all sessions.
+      summary: Get F1 Round Detail
+      parameters:
+      - in: path
+        name: api_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailResponse[RoundSummary]'
+          description: ''
+  /f1/alpha/core/seasons/:
+    get:
+      operationId: alpha_core_seasons_list
+      description: Provides a paginated list of all F1 circuits. Can be filtered by
+        year (circuits used in a specific season) and country code.
+      summary: List all F1 Seasons
+      parameters:
+      - in: query
+        name: circuit_id
+        schema:
+          type: string
+        description: Filter by circuit ID
+      - in: query
+        name: country_code
+        schema:
+          type: string
+        description: Filter by ISO 3166-1 alpha-3 country code
+      - in: query
+        name: driver_id
+        schema:
+          type: string
+        description: Filter by driver ID
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: team_id
+        schema:
+          type: string
+        description: Filter by team ID
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSeasonSummaryList'
+          description: ''
+  /f1/alpha/core/seasons/{api_id}/:
+    get:
+      operationId: alpha_core_seasons_retrieve
+      description: Provides detailed information for a specific circuit.
+      summary: Get F1 Season Detail
+      parameters:
+      - in: path
+        name: api_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailResponse[SeasonSummary]'
+          description: ''
+  /f1/alpha/core/session-entries/:
+    get:
+      operationId: alpha_core_session_entries_list
+      description: Provides a paginated list of all F1 session entries with session,
+        round, driver, and team information.
+      summary: List all F1 Session Entries
+      parameters:
+      - in: query
+        name: driver_id
+        schema:
+          type: string
+        description: Filter by driver API ID
+      - in: query
+        name: has_session_points
+        schema:
+          type: boolean
+        description: Filter for session entries in point scoring sessions
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: position
+        schema:
+          type: integer
+        description: 'Filter by finishing position (min: 1)'
+      - in: query
+        name: round_id
+        schema:
+          type: string
+        description: Filter by round API ID
+      - in: query
+        name: session_id
+        schema:
+          type: string
+        description: Filter by session API ID
+      - in: query
+        name: session_type
+        schema:
+          type: string
+        description: Filter by session type codes (e.g., R, Q1, FP1). Can specify
+          multiple values.
+      - in: query
+        name: team_id
+        schema:
+          type: string
+        description: Filter by team API ID
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Filter by season year
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSessionEntrySummaryList'
+          description: ''
+  /f1/alpha/core/session-entries/{api_id}/:
+    get:
+      operationId: alpha_core_session_entries_retrieve
+      description: Provides detailed information for a specific session entry, including
+        all performance data.
+      summary: Get F1 Session Entry Detail
+      parameters:
+      - in: path
+        name: api_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailResponse[SessionEntrySummary]'
+          description: ''
+  /f1/alpha/core/sessions/:
+    get:
+      operationId: alpha_core_sessions_list
+      description: Provides a paginated list of all F1 sessions with round information.
+      summary: List all F1 Sessions
+      parameters:
+      - in: query
+        name: circuit_id
+        schema:
+          type: string
+        description: Filter by circuit API ID
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: round_id
+        schema:
+          type: string
+        description: Filter by round API ID
+      - in: query
+        name: session_type
+        schema:
+          type: string
+        description: Filter by session type code (e.g., R, Q1, FP1)
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Filter by season year
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSessionSummaryList'
+          description: ''
+  /f1/alpha/core/sessions/{api_id}/:
+    get:
+      operationId: alpha_core_sessions_retrieve
+      description: Provides detailed information for a specific session, including
+        round information.
+      summary: Get F1 Session Detail
+      parameters:
+      - in: path
+        name: api_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailResponse[SessionSummary]'
+          description: ''
+  /f1/alpha/core/teams/:
+    get:
+      operationId: alpha_core_teams_list
+      description: 'Provides a paginated list of all F1 teams with their season history. '
+      summary: List all F1 Teams
+      parameters:
+      - in: query
+        name: country_code
+        schema:
+          type: string
+        description: Filter by ISO 3166-1 alpha-3 country code
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Filter teams that competed in a specific season year
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTeamSummaryList'
+          description: ''
+  /f1/alpha/core/teams/{api_id}/:
+    get:
+      operationId: alpha_core_teams_retrieve
+      description: Provides detailed information for a specific team, including all
+        seasons they competed in.
+      summary: Get F1 Team Detail
+      parameters:
+      - in: path
+        name: api_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha - Core
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetailResponse[TeamSummary]'
+          description: ''
+  /f1/alpha/laps/:
+    get:
+      operationId: alpha_laps_retrieve
+      description: ViewSet for listing laps.
+      tags:
+      - Alpha
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /f1/alpha/laps/{round_id}/:
+    get:
+      operationId: alpha_laps_retrieve_2
+      description: ViewSet for listing laps.
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /f1/alpha/laps/{round_id}/{full_session_code}/:
+    get:
+      operationId: alpha_laps_retrieve_3
+      description: ViewSet for listing laps.
+      summary: Get results for a round
+      parameters:
+      - in: path
+        name: full_session_code
+        schema:
+          type: string
+          pattern: ^[A-Z0-9]+$
+        required: true
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LapsResponse'
+          description: ''
+  /f1/alpha/results/{round_id}/:
+    get:
+      operationId: alpha_results_retrieve
+      description: Return available result types for this round with URLs.
+      summary: Get available types of result for a round
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvailableResultsForRoundResponse'
+          description: ''
+  /f1/alpha/results/{round_id}/{session_filter}/:
+    get:
+      operationId: alpha_results_retrieve_2
+      description: ViewSet for listing results.
+      summary: Get results for a round
+      parameters:
+      - in: path
+        name: round_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: session_filter
+        schema:
+          type: string
+          pattern: ^[A-Z0-9]+$
+        required: true
+      tags:
+      - Alpha
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultsResponse'
+          description: ''
+  /f1/alpha/schedules/:
+    get:
+      operationId: alpha_schedules_list
+      description: Returns all available F1 seasons.
+      summary: List all F1 Season Schedules
+      tags:
+      - Alpha
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ListSchedulesResponse'
+          description: ''
+  /f1/alpha/schedules/{year}/:
+    get:
+      operationId: alpha_schedules_retrieve
+      description: Provides the full schedule for a given season year, including rounds,
+        sessions, and circuit details.
+      summary: Get Detailed F1 Season Schedule
+      parameters:
+      - in: path
+        name: year
+        schema:
+          type: string
+        required: true
+      tags:
+      - Alpha
+      security:
+      - knoxApiToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleResponse'
+          description: ''
+components:
+  schemas:
+    AvailableResultsForRound:
+      properties:
+        year:
+          title: Year
+          type: integer
+        round_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Round Number
+        round_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Round Name
+        available_results:
+          items:
+            $ref: '#/components/schemas/AvailableResultsItem'
+          title: Available Results
+          type: array
+      required:
+      - year
+      - round_number
+      - round_name
+      - available_results
+      title: AvailableResultsForRound
+      type: object
+    AvailableResultsForRoundResponse:
+      description: Schema for available results types for a round response
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/AvailableResultsForRound'
+      required:
+      - metadata
+      - data
+      title: AvailableResultsForRoundResponse
+      type: object
+    AvailableResultsItem:
+      properties:
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        code:
+          title: Code
+          type: string
+        title:
+          title: Title
+          type: string
+      required:
+      - url
+      - code
+      - title
+      title: AvailableResultsItem
+      type: object
+    BasicSession:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        type:
+          description: Session type code (e.g., R, Q1, FP1)
+          title: Type
+          type: string
+        type_display:
+          description: Display name for the session type
+          title: Type Display
+          type: string
+        is_cancelled:
+          default: false
+          title: Is Cancelled
+          type: boolean
+      required:
+      - id
+      - url
+      - type
+      - type_display
+      title: BasicSession
+      type: object
+    Circuit:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        name:
+          title: Name
+          type: string
+        locality:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Locality
+        country_code:
+          anyOf:
+          - maxLength: 3
+            type: string
+          - type: 'null'
+          default: null
+          title: Country Code
+        country:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Country
+        country_flag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Country Flag
+        latitude:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Latitude
+        longitude:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Longitude
+        altitude:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Altitude
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+      required:
+      - id
+      - url
+      - name
+      title: Circuit
+      type: object
+    CircuitSummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        name:
+          title: Name
+          type: string
+        locality:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Locality
+        country_code:
+          anyOf:
+          - maxLength: 3
+            type: string
+          - type: 'null'
+          default: null
+          title: Country Code
+        country:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Country
+        country_flag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Country Flag
+        latitude:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Latitude
+        longitude:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Longitude
+        altitude:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Altitude
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+      required:
+      - id
+      - url
+      - name
+      title: CircuitSummary
+      type: object
+    DetailMetadata:
+      properties:
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+      required:
+      - timestamp
+      title: DetailMetadata
+      type: object
+    DetailResponse[CircuitSummary]:
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/CircuitSummary'
+      required:
+      - metadata
+      - data
+      title: DetailResponse[CircuitSummary]
+      type: object
+    DetailResponse[DriverSummary]:
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/DriverSummary'
+      required:
+      - metadata
+      - data
+      title: DetailResponse[DriverSummary]
+      type: object
+    DetailResponse[LapSummary]:
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/LapSummary'
+      required:
+      - metadata
+      - data
+      title: DetailResponse[LapSummary]
+      type: object
+    DetailResponse[PitStopSummary]:
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/PitStopSummary'
+      required:
+      - metadata
+      - data
+      title: DetailResponse[PitStopSummary]
+      type: object
+    DetailResponse[RoundSummary]:
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/RoundSummary'
+      required:
+      - metadata
+      - data
+      title: DetailResponse[RoundSummary]
+      type: object
+    DetailResponse[SeasonSummary]:
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/SeasonSummary'
+      required:
+      - metadata
+      - data
+      title: DetailResponse[SeasonSummary]
+      type: object
+    DetailResponse[SessionEntrySummary]:
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/SessionEntrySummary'
+      required:
+      - metadata
+      - data
+      title: DetailResponse[SessionEntrySummary]
+      type: object
+    DetailResponse[SessionSummary]:
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/SessionSummary'
+      required:
+      - metadata
+      - data
+      title: DetailResponse[SessionSummary]
+      type: object
+    DetailResponse[TeamSummary]:
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/TeamSummary'
+      required:
+      - metadata
+      - data
+      title: DetailResponse[TeamSummary]
+      type: object
+    Driver:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        abbreviation:
+          anyOf:
+          - maxLength: 10
+            type: string
+          - type: 'null'
+          default: null
+          title: Abbreviation
+        given_name:
+          title: Given Name
+          type: string
+        family_name:
+          title: Family Name
+          type: string
+        nationality:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Nationality
+        country_code:
+          anyOf:
+          - maxLength: 3
+            type: string
+          - type: 'null'
+          default: null
+          title: Country Code
+        country_flag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Country Flag
+        permanent_car_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Permanent Car Number
+        date_of_birth:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          default: null
+          title: Date Of Birth
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+      required:
+      - id
+      - url
+      - given_name
+      - family_name
+      title: Driver
+      type: object
+    DriverSummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        abbreviation:
+          anyOf:
+          - maxLength: 10
+            type: string
+          - type: 'null'
+          default: null
+          title: Abbreviation
+        given_name:
+          title: Given Name
+          type: string
+        family_name:
+          title: Family Name
+          type: string
+        nationality:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Nationality
+        country_code:
+          anyOf:
+          - maxLength: 3
+            type: string
+          - type: 'null'
+          default: null
+          title: Country Code
+        country_flag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Country Flag
+        permanent_car_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Permanent Car Number
+        date_of_birth:
+          anyOf:
+          - format: date
+            type: string
+          - type: 'null'
+          default: null
+          title: Date Of Birth
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+      required:
+      - id
+      - url
+      - given_name
+      - family_name
+      title: DriverSummary
+      type: object
+    DumpsOverviewResponse:
+      type: object
+      description: Serializer for dumps overview response.
+      properties:
+        available_types:
+          type: array
+          items:
+            type: string
+          description: List of available dump types with completed uploads
+        latest_dumps:
+          type: object
+          additionalProperties: {}
+          description: Latest dump for each available type
+        delayed_dumps:
+          type: object
+          additionalProperties: {}
+          description: Latest delayed dump (older than configured delay) for each
+            available type
+        delay_days:
+          type: integer
+          description: Number of days a dump must be old to be available for delayed
+            download
+      required:
+      - available_types
+      - delay_days
+      - latest_dumps
+    Lap:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Position
+        time:
+          anyOf:
+          - format: duration
+            type: string
+          - type: 'null'
+          default: null
+          description: Lap time in ISO 8601 duration format (e.g., PT2M49.888S)
+          title: Time
+        time_display:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Human-readable lap time (e.g., '1:32.156')
+          title: Time Display
+        time_milliseconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: Lap time in milliseconds
+          title: Time Milliseconds
+        average_speed:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Average Speed
+        is_entry_fastest_lap:
+          default: false
+          title: Is Entry Fastest Lap
+          type: boolean
+        driver_id:
+          title: Driver Id
+          type: string
+        team_id:
+          title: Team Id
+          type: string
+        round_id:
+          title: Round Id
+          type: string
+        session_id:
+          title: Session Id
+          type: string
+        session_type:
+          title: Session Type
+          type: string
+        pit_stop:
+          anyOf:
+          - $ref: '#/components/schemas/PitStop'
+          - type: 'null'
+      required:
+      - id
+      - url
+      - driver_id
+      - team_id
+      - round_id
+      - session_id
+      - session_type
+      - pit_stop
+      title: Lap
+      type: object
+    LapData:
+      properties:
+        season:
+          $ref: '#/components/schemas/Season'
+        round:
+          $ref: '#/components/schemas/Round'
+        circuit:
+          $ref: '#/components/schemas/Circuit'
+        sessions_by_id:
+          additionalProperties:
+            $ref: '#/components/schemas/Session'
+          title: Sessions By Id
+          type: object
+        drivers_by_id:
+          additionalProperties:
+            $ref: '#/components/schemas/Driver'
+          title: Drivers By Id
+          type: object
+        teams_by_id:
+          additionalProperties:
+            $ref: '#/components/schemas/Team'
+          title: Teams By Id
+          type: object
+        laps:
+          items:
+            $ref: '#/components/schemas/Lap'
+          title: Laps
+          type: array
+      required:
+      - season
+      - round
+      - circuit
+      - sessions_by_id
+      - drivers_by_id
+      - teams_by_id
+      - laps
+      title: LapData
+      type: object
+    LapPitStop:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        duration:
+          anyOf:
+          - format: duration
+            type: string
+          - type: 'null'
+          default: null
+          description: Pit stop duration as ISO 8601
+          title: Duration
+        duration_display:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Human-readable pit stop duration (e.g., '2.456')
+          title: Duration Display
+        duration_milliseconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: Pit stop duration in milliseconds
+          title: Duration Milliseconds
+        timestamp:
+          anyOf:
+          - maxLength: 25
+            type: string
+          - type: 'null'
+          default: null
+          description: Local time of pit stop
+          title: Timestamp
+      required:
+      - id
+      - url
+      title: LapPitStop
+      type: object
+    LapSessionEntry:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+      required:
+      - id
+      - url
+      title: LapSessionEntry
+      type: object
+    LapSummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Position
+        time:
+          anyOf:
+          - format: duration
+            type: string
+          - type: 'null'
+          default: null
+          description: Lap time in ISO 8601 duration format (e.g., PT2M49.888S)
+          title: Time
+        time_display:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Human-readable lap time (e.g., '1:32.156')
+          title: Time Display
+        time_milliseconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: Lap time in milliseconds
+          title: Time Milliseconds
+        average_speed:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Average Speed
+        is_entry_fastest_lap:
+          default: false
+          title: Is Entry Fastest Lap
+          type: boolean
+        session_entry:
+          $ref: '#/components/schemas/LapSessionEntry'
+        pit_stop:
+          anyOf:
+          - $ref: '#/components/schemas/LapPitStop'
+          - type: 'null'
+          default: null
+      required:
+      - id
+      - url
+      - session_entry
+      title: LapSummary
+      type: object
+    LapsResponse:
+      description: Schema for lap data detail responses
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/LapData'
+      required:
+      - metadata
+      - data
+      title: LapsResponse
+      type: object
+    ListSchedulesResponse:
+      description: Schema for season schedule list responses
+      properties:
+        metadata:
+          $ref: '#/components/schemas/PaginationMetadata'
+        data:
+          items:
+            $ref: '#/components/schemas/ScheduleSummary'
+          title: Data
+          type: array
+      required:
+      - metadata
+      - data
+      title: ListSchedulesResponse
+      type: object
+    PaginatedCircuitSummaryList:
+      type: object
+      properties:
+        metadata:
+          properties:
+            timestamp:
+              format: date-time
+              title: Timestamp
+              type: string
+            count:
+              title: Count
+              type: integer
+            page_size:
+              title: Page Size
+              type: integer
+            current_page:
+              title: Current Page
+              type: integer
+            total_pages:
+              title: Total Pages
+              type: integer
+            next_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Next Url
+            previous_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Previous Url
+          required:
+          - timestamp
+          - count
+          - page_size
+          - current_page
+          - total_pages
+          title: PaginationMetadata
+          type: object
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CircuitSummary'
+      required:
+      - metadata
+      - data
+    PaginatedDriverSummaryList:
+      type: object
+      properties:
+        metadata:
+          properties:
+            timestamp:
+              format: date-time
+              title: Timestamp
+              type: string
+            count:
+              title: Count
+              type: integer
+            page_size:
+              title: Page Size
+              type: integer
+            current_page:
+              title: Current Page
+              type: integer
+            total_pages:
+              title: Total Pages
+              type: integer
+            next_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Next Url
+            previous_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Previous Url
+          required:
+          - timestamp
+          - count
+          - page_size
+          - current_page
+          - total_pages
+          title: PaginationMetadata
+          type: object
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DriverSummary'
+      required:
+      - metadata
+      - data
+    PaginatedLapSummaryList:
+      type: object
+      properties:
+        metadata:
+          properties:
+            timestamp:
+              format: date-time
+              title: Timestamp
+              type: string
+            count:
+              title: Count
+              type: integer
+            page_size:
+              title: Page Size
+              type: integer
+            current_page:
+              title: Current Page
+              type: integer
+            total_pages:
+              title: Total Pages
+              type: integer
+            next_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Next Url
+            previous_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Previous Url
+          required:
+          - timestamp
+          - count
+          - page_size
+          - current_page
+          - total_pages
+          title: PaginationMetadata
+          type: object
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LapSummary'
+      required:
+      - metadata
+      - data
+    PaginatedPitStopSummaryList:
+      type: object
+      properties:
+        metadata:
+          properties:
+            timestamp:
+              format: date-time
+              title: Timestamp
+              type: string
+            count:
+              title: Count
+              type: integer
+            page_size:
+              title: Page Size
+              type: integer
+            current_page:
+              title: Current Page
+              type: integer
+            total_pages:
+              title: Total Pages
+              type: integer
+            next_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Next Url
+            previous_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Previous Url
+          required:
+          - timestamp
+          - count
+          - page_size
+          - current_page
+          - total_pages
+          title: PaginationMetadata
+          type: object
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PitStopSummary'
+      required:
+      - metadata
+      - data
+    PaginatedRoundSummaryList:
+      type: object
+      properties:
+        metadata:
+          properties:
+            timestamp:
+              format: date-time
+              title: Timestamp
+              type: string
+            count:
+              title: Count
+              type: integer
+            page_size:
+              title: Page Size
+              type: integer
+            current_page:
+              title: Current Page
+              type: integer
+            total_pages:
+              title: Total Pages
+              type: integer
+            next_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Next Url
+            previous_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Previous Url
+          required:
+          - timestamp
+          - count
+          - page_size
+          - current_page
+          - total_pages
+          title: PaginationMetadata
+          type: object
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoundSummary'
+      required:
+      - metadata
+      - data
+    PaginatedSeasonSummaryList:
+      type: object
+      properties:
+        metadata:
+          properties:
+            timestamp:
+              format: date-time
+              title: Timestamp
+              type: string
+            count:
+              title: Count
+              type: integer
+            page_size:
+              title: Page Size
+              type: integer
+            current_page:
+              title: Current Page
+              type: integer
+            total_pages:
+              title: Total Pages
+              type: integer
+            next_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Next Url
+            previous_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Previous Url
+          required:
+          - timestamp
+          - count
+          - page_size
+          - current_page
+          - total_pages
+          title: PaginationMetadata
+          type: object
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonSummary'
+      required:
+      - metadata
+      - data
+    PaginatedSessionEntrySummaryList:
+      type: object
+      properties:
+        metadata:
+          properties:
+            timestamp:
+              format: date-time
+              title: Timestamp
+              type: string
+            count:
+              title: Count
+              type: integer
+            page_size:
+              title: Page Size
+              type: integer
+            current_page:
+              title: Current Page
+              type: integer
+            total_pages:
+              title: Total Pages
+              type: integer
+            next_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Next Url
+            previous_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Previous Url
+          required:
+          - timestamp
+          - count
+          - page_size
+          - current_page
+          - total_pages
+          title: PaginationMetadata
+          type: object
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionEntrySummary'
+      required:
+      - metadata
+      - data
+    PaginatedSessionSummaryList:
+      type: object
+      properties:
+        metadata:
+          properties:
+            timestamp:
+              format: date-time
+              title: Timestamp
+              type: string
+            count:
+              title: Count
+              type: integer
+            page_size:
+              title: Page Size
+              type: integer
+            current_page:
+              title: Current Page
+              type: integer
+            total_pages:
+              title: Total Pages
+              type: integer
+            next_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Next Url
+            previous_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Previous Url
+          required:
+          - timestamp
+          - count
+          - page_size
+          - current_page
+          - total_pages
+          title: PaginationMetadata
+          type: object
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSummary'
+      required:
+      - metadata
+      - data
+    PaginatedTeamSummaryList:
+      type: object
+      properties:
+        metadata:
+          properties:
+            timestamp:
+              format: date-time
+              title: Timestamp
+              type: string
+            count:
+              title: Count
+              type: integer
+            page_size:
+              title: Page Size
+              type: integer
+            current_page:
+              title: Current Page
+              type: integer
+            total_pages:
+              title: Total Pages
+              type: integer
+            next_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Next Url
+            previous_url:
+              anyOf:
+              - format: uri
+                maxLength: 2083
+                minLength: 1
+                type: string
+              - type: 'null'
+              default: null
+              title: Previous Url
+          required:
+          - timestamp
+          - count
+          - page_size
+          - current_page
+          - total_pages
+          title: PaginationMetadata
+          type: object
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamSummary'
+      required:
+      - metadata
+      - data
+    PaginationMetadata:
+      properties:
+        timestamp:
+          format: date-time
+          title: Timestamp
+          type: string
+        count:
+          title: Count
+          type: integer
+        page_size:
+          title: Page Size
+          type: integer
+        current_page:
+          title: Current Page
+          type: integer
+        total_pages:
+          title: Total Pages
+          type: integer
+        next_url:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Next Url
+        previous_url:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Previous Url
+      required:
+      - timestamp
+      - count
+      - page_size
+      - current_page
+      - total_pages
+      title: PaginationMetadata
+      type: object
+    PitStop:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        duration:
+          anyOf:
+          - format: duration
+            type: string
+          - type: 'null'
+          default: null
+          description: Pit stop duration as ISO 8601
+          title: Duration
+        duration_display:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Human-readable pit stop duration (e.g., '2.456')
+          title: Duration Display
+        duration_milliseconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: Pit stop duration in milliseconds
+          title: Duration Milliseconds
+        timestamp:
+          anyOf:
+          - maxLength: 25
+            type: string
+          - type: 'null'
+          default: null
+          description: Local time of pit stop
+          title: Timestamp
+      required:
+      - id
+      - url
+      title: PitStop
+      type: object
+    PitStopDriver:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        abbreviation:
+          anyOf:
+          - maxLength: 10
+            type: string
+          - type: 'null'
+          default: null
+          title: Abbreviation
+        given_name:
+          title: Given Name
+          type: string
+        family_name:
+          title: Family Name
+          type: string
+      required:
+      - id
+      - url
+      - given_name
+      - family_name
+      title: PitStopDriver
+      type: object
+    PitStopLap:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Position
+        time:
+          anyOf:
+          - format: duration
+            type: string
+          - type: 'null'
+          default: null
+          description: Lap time in ISO 8601 duration format (e.g., PT2M49.888S)
+          title: Time
+      required:
+      - id
+      - url
+      title: PitStopLap
+      type: object
+    PitStopRound:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Name
+        is_cancelled:
+          title: Is Cancelled
+          type: boolean
+      required:
+      - id
+      - url
+      - is_cancelled
+      title: PitStopRound
+      type: object
+    PitStopSeason:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        year:
+          title: Year
+          type: integer
+      required:
+      - id
+      - url
+      - year
+      title: PitStopSeason
+      type: object
+    PitStopSession:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        type:
+          description: Session type code (e.g., R, Q1, FP1)
+          title: Type
+          type: string
+        type_display:
+          description: Display name for the session type
+          title: Type Display
+          type: string
+        is_cancelled:
+          default: false
+          title: Is Cancelled
+          type: boolean
+      required:
+      - id
+      - url
+      - type
+      - type_display
+      title: PitStopSession
+      type: object
+    PitStopSummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        duration:
+          anyOf:
+          - format: duration
+            type: string
+          - type: 'null'
+          default: null
+          description: Pit stop duration as ISO 8601
+          title: Duration
+        duration_display:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Human-readable pit stop duration (e.g., '2.456')
+          title: Duration Display
+        duration_milliseconds:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: Pit stop duration in milliseconds
+          title: Duration Milliseconds
+        timestamp:
+          anyOf:
+          - maxLength: 25
+            type: string
+          - type: 'null'
+          default: null
+          description: Local time of pit stop
+          title: Timestamp
+        season:
+          $ref: '#/components/schemas/PitStopSeason'
+        round:
+          $ref: '#/components/schemas/PitStopRound'
+        session:
+          $ref: '#/components/schemas/PitStopSession'
+        driver:
+          $ref: '#/components/schemas/PitStopDriver'
+        team:
+          $ref: '#/components/schemas/PitStopTeam'
+        lap:
+          anyOf:
+          - $ref: '#/components/schemas/PitStopLap'
+          - type: 'null'
+          default: null
+      required:
+      - id
+      - url
+      - season
+      - round
+      - session
+      - driver
+      - team
+      title: PitStopSummary
+      type: object
+    PitStopTeam:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        name:
+          title: Name
+          type: string
+        primary_color:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Primary Color
+      required:
+      - id
+      - url
+      - name
+      title: PitStopTeam
+      type: object
+    ResultComponent:
+      properties:
+        key:
+          title: Key
+          type: string
+        name:
+          title: Name
+          type: string
+        position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Position
+        time:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Time
+      required:
+      - key
+      - name
+      title: ResultComponent
+      type: object
+    ResultItem:
+      properties:
+        driver:
+          $ref: '#/components/schemas/Driver'
+        team:
+          $ref: '#/components/schemas/Team'
+        position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Position
+        position_text:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Position Text
+        time:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Time
+        is_classified:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Classified
+        status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Status
+        points:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Points
+        laps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Laps
+        car_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Car Number
+        is_pit_lane_start:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          title: Is Pit Lane Start
+        driver_of_the_day_percentage:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Driver Of The Day Percentage
+        driver_of_the_day_winner:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          title: Driver Of The Day Winner
+        components:
+          additionalProperties:
+            $ref: '#/components/schemas/ResultComponent'
+          title: Components
+          type: object
+      required:
+      - driver
+      - team
+      - position
+      - position_text
+      - time
+      - is_classified
+      - status
+      - points
+      - laps
+      - components
+      title: ResultItem
+      type: object
+    Results:
+      properties:
+        code:
+          description: Consolidated session type code (e.g., R, Q, SQ, FP1)
+          title: Code
+          type: string
+        title:
+          description: Display name for the session type (e.g., Qualifying, Race)
+          title: Title
+          type: string
+        sessions:
+          description: Individual sessions that make up this full session
+          items:
+            $ref: '#/components/schemas/BasicSession'
+          minItems: 1
+          title: Sessions
+          type: array
+        timestamp:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          default: null
+          description: Timestamp of the first session
+          title: Timestamp
+        missing_time_data:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: Does the timestamp field only have date information
+          title: Missing Time Data
+        local_timestamp:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Local timestamp of the first session
+          title: Local Timestamp
+        timezone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Timezone of the first session
+          title: Timezone
+        season:
+          $ref: '#/components/schemas/Season'
+        round:
+          $ref: '#/components/schemas/Round'
+        circuit:
+          $ref: '#/components/schemas/Circuit'
+        component_keys:
+          items:
+            type: string
+          title: Component Keys
+          type: array
+        results:
+          items:
+            $ref: '#/components/schemas/ResultItem'
+          title: Results
+          type: array
+      required:
+      - code
+      - title
+      - sessions
+      - season
+      - round
+      - circuit
+      - component_keys
+      - results
+      title: Results
+      type: object
+    ResultsResponse:
+      description: Schema for season schedule detail responses
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/Results'
+      required:
+      - metadata
+      - data
+      title: ResultsResponse
+      type: object
+    Round:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Name
+        is_cancelled:
+          title: Is Cancelled
+          type: boolean
+        race_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Race Number
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+      required:
+      - id
+      - url
+      - is_cancelled
+      title: Round
+      type: object
+    RoundCircuit:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        name:
+          title: Name
+          type: string
+        locality:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Locality
+        country_code:
+          anyOf:
+          - maxLength: 3
+            type: string
+          - type: 'null'
+          default: null
+          title: Country Code
+      required:
+      - id
+      - url
+      - name
+      title: RoundCircuit
+      type: object
+    RoundSeason:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        year:
+          title: Year
+          type: integer
+      required:
+      - id
+      - url
+      - year
+      title: RoundSeason
+      type: object
+    RoundSession:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        type:
+          description: Session type code (e.g., R, Q1, FP1)
+          title: Type
+          type: string
+        type_display:
+          description: Display name for the session type
+          title: Type Display
+          type: string
+        is_cancelled:
+          default: false
+          title: Is Cancelled
+          type: boolean
+        scheduled_laps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Scheduled Laps
+        completed_laps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Completed Laps
+        completed_distance:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          description: Distance covered by finishing all completed laps, in km
+          title: Completed Distance
+        timestamp:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          default: null
+          title: Timestamp
+        missing_time_data:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: Does the timestamp field only have date information
+          title: Missing Time Data
+        local_timestamp:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Local Timestamp
+        timezone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Timezone
+      required:
+      - id
+      - url
+      - type
+      - type_display
+      title: RoundSession
+      type: object
+    RoundSummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Name
+        is_cancelled:
+          title: Is Cancelled
+          type: boolean
+        race_number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Race Number
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+        circuit:
+          $ref: '#/components/schemas/RoundCircuit'
+        season:
+          $ref: '#/components/schemas/RoundSeason'
+        sessions:
+          items:
+            $ref: '#/components/schemas/RoundSession'
+          title: Sessions
+          type: array
+      required:
+      - id
+      - url
+      - is_cancelled
+      - circuit
+      - season
+      - sessions
+      title: RoundSummary
+      type: object
+    Schedule:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        year:
+          title: Year
+          type: integer
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+        rounds_info:
+          anyOf:
+          - $ref: '#/components/schemas/ScheduleRoundsInfo'
+          - type: 'null'
+          default: null
+        events:
+          items:
+            $ref: '#/components/schemas/ScheduleEvent'
+          title: Events
+          type: array
+      required:
+      - id
+      - url
+      - year
+      - events
+      title: Schedule
+      type: object
+    ScheduleEvent:
+      properties:
+        round:
+          $ref: '#/components/schemas/Round'
+        circuit:
+          $ref: '#/components/schemas/Circuit'
+        schedule:
+          items:
+            $ref: '#/components/schemas/ScheduleFullSession'
+          title: Schedule
+          type: array
+      required:
+      - round
+      - circuit
+      - schedule
+      title: ScheduleEvent
+      type: object
+    ScheduleFullSession:
+      properties:
+        code:
+          description: Consolidated session type code (e.g., R, Q, SQ, FP1)
+          title: Code
+          type: string
+        title:
+          description: Display name for the session type (e.g., Qualifying, Race)
+          title: Title
+          type: string
+        sessions:
+          description: Individual sessions that make up this full session
+          items:
+            $ref: '#/components/schemas/BasicSession'
+          minItems: 1
+          title: Sessions
+          type: array
+        timestamp:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          default: null
+          description: Timestamp of the first session
+          title: Timestamp
+        missing_time_data:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: Does the timestamp field only have date information
+          title: Missing Time Data
+        local_timestamp:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Local timestamp of the first session
+          title: Local Timestamp
+        timezone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Timezone of the first session
+          title: Timezone
+        results_url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Results Url
+          type: string
+        laps_url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Laps Url
+          type: string
+      required:
+      - code
+      - title
+      - sessions
+      - results_url
+      - laps_url
+      title: ScheduleFullSession
+      type: object
+    ScheduleResponse:
+      description: Schema for season schedule detail responses
+      properties:
+        metadata:
+          $ref: '#/components/schemas/DetailMetadata'
+        data:
+          $ref: '#/components/schemas/Schedule'
+      required:
+      - metadata
+      - data
+      title: ScheduleResponse
+      type: object
+    ScheduleRoundInfoDetail:
+      properties:
+        number:
+          title: Number
+          type: integer
+        index:
+          title: Index
+          type: integer
+      required:
+      - number
+      - index
+      title: ScheduleRoundInfoDetail
+      type: object
+    ScheduleRoundsInfo:
+      properties:
+        next:
+          anyOf:
+          - $ref: '#/components/schemas/ScheduleRoundInfoDetail'
+          - type: 'null'
+          default: null
+        previous:
+          anyOf:
+          - $ref: '#/components/schemas/ScheduleRoundInfoDetail'
+          - type: 'null'
+          default: null
+      title: ScheduleRoundsInfo
+      type: object
+    ScheduleSummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        year:
+          title: Year
+          type: integer
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+      required:
+      - id
+      - url
+      - year
+      title: ScheduleSummary
+      type: object
+    Season:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        year:
+          title: Year
+          type: integer
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+      required:
+      - id
+      - url
+      - year
+      title: Season
+      type: object
+    SeasonSummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        year:
+          title: Year
+          type: integer
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+      required:
+      - id
+      - url
+      - year
+      title: SeasonSummary
+      type: object
+    Session:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        type:
+          description: Session type code (e.g., R, Q1, FP1)
+          title: Type
+          type: string
+        type_display:
+          description: Display name for the session type
+          title: Type Display
+          type: string
+        is_cancelled:
+          default: false
+          title: Is Cancelled
+          type: boolean
+        scheduled_laps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Scheduled Laps
+        completed_laps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Completed Laps
+        completed_distance:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          description: Distance covered by finishing all completed laps, in km
+          title: Completed Distance
+        timestamp:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          default: null
+          title: Timestamp
+        missing_time_data:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: Does the timestamp field only have date information
+          title: Missing Time Data
+        local_timestamp:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Local Timestamp
+        timezone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Timezone
+      required:
+      - id
+      - url
+      - type
+      - type_display
+      title: Session
+      type: object
+    SessionEntryDriver:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        abbreviation:
+          anyOf:
+          - maxLength: 10
+            type: string
+          - type: 'null'
+          default: null
+          title: Abbreviation
+        given_name:
+          title: Given Name
+          type: string
+        family_name:
+          title: Family Name
+          type: string
+      required:
+      - id
+      - url
+      - given_name
+      - family_name
+      title: SessionEntryDriver
+      type: object
+    SessionEntryRound:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Name
+        is_cancelled:
+          title: Is Cancelled
+          type: boolean
+      required:
+      - id
+      - url
+      - is_cancelled
+      title: SessionEntryRound
+      type: object
+    SessionEntrySession:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        type:
+          description: Session type code (e.g., R, Q1, FP1)
+          title: Type
+          type: string
+        type_display:
+          description: Display name for the session type
+          title: Type Display
+          type: string
+        is_cancelled:
+          default: false
+          title: Is Cancelled
+          type: boolean
+      required:
+      - id
+      - url
+      - type
+      - type_display
+      title: SessionEntrySession
+      type: object
+    SessionEntrySummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Position
+        is_classified:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          title: Is Classified
+        status:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: Session status code
+          title: Status
+        status_display:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Display name for the session status
+          title: Status Display
+        points:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: Points
+        grid:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: 'Grid position at session start: the ordinal among all starters,
+            including pit lane starters (who are ordered after the grid starters)'
+          title: Grid
+        is_pit_lane_start:
+          default: false
+          description: True if the entry started the session from the pit lane
+          title: Is Pit Lane Start
+          type: boolean
+        time:
+          anyOf:
+          - format: duration
+            type: string
+          - type: 'null'
+          default: null
+          description: Finishing time in ISO 8601 duration format (e.g., PT1H32M15.123S)
+          title: Time
+        time_display:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: Human-readable finishing time (e.g., 1:32:15.123)
+          title: Time Display
+        fastest_lap_rank:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: Fastest lap ranking in session
+          title: Fastest Lap Rank
+        laps_completed:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          description: Number of laps completed
+          title: Laps Completed
+        driver_of_the_day_percentage:
+          anyOf:
+          - maximum: 100
+            minimum: 0
+            type: number
+          - type: 'null'
+          default: null
+          description: Share of driver of the day votes received, 0-100
+          title: Driver Of The Day Percentage
+        driver_of_the_day_winner:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: True only for the winning entry, null otherwise
+          title: Driver Of The Day Winner
+        session:
+          $ref: '#/components/schemas/SessionEntrySession'
+        round:
+          $ref: '#/components/schemas/SessionEntryRound'
+        driver:
+          $ref: '#/components/schemas/SessionEntryDriver'
+        team:
+          $ref: '#/components/schemas/SessionEntryTeam'
+      required:
+      - id
+      - url
+      - session
+      - round
+      - driver
+      - team
+      title: SessionEntrySummary
+      type: object
+    SessionEntryTeam:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        name:
+          title: Name
+          type: string
+        primary_color:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Primary Color
+      required:
+      - id
+      - url
+      - name
+      title: SessionEntryTeam
+      type: object
+    SessionRound:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Name
+        is_cancelled:
+          title: Is Cancelled
+          type: boolean
+      required:
+      - id
+      - url
+      - is_cancelled
+      title: SessionRound
+      type: object
+    SessionSummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        number:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Number
+        type:
+          description: Session type code (e.g., R, Q1, FP1)
+          title: Type
+          type: string
+        type_display:
+          description: Display name for the session type
+          title: Type Display
+          type: string
+        is_cancelled:
+          default: false
+          title: Is Cancelled
+          type: boolean
+        scheduled_laps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Scheduled Laps
+        completed_laps:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          default: null
+          title: Completed Laps
+        completed_distance:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          description: Distance covered by finishing all completed laps, in km
+          title: Completed Distance
+        timestamp:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          default: null
+          title: Timestamp
+        missing_time_data:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          description: Does the timestamp field only have date information
+          title: Missing Time Data
+        local_timestamp:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Local Timestamp
+        timezone:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Timezone
+        round:
+          $ref: '#/components/schemas/SessionRound'
+      required:
+      - id
+      - url
+      - type
+      - type_display
+      - round
+      title: SessionSummary
+      type: object
+    Team:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        name:
+          title: Name
+          type: string
+        primary_color:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Primary Color
+        nationality:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Nationality
+        country_code:
+          anyOf:
+          - maxLength: 3
+            type: string
+          - type: 'null'
+          default: null
+          title: Country Code
+        country_flag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Country Flag
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+      required:
+      - id
+      - url
+      - name
+      title: Team
+      type: object
+    TeamSeason:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        year:
+          title: Year
+          type: integer
+      required:
+      - id
+      - url
+      - year
+      title: TeamSeason
+      type: object
+    TeamSummary:
+      properties:
+        id:
+          title: Id
+          type: string
+        url:
+          format: uri
+          maxLength: 2083
+          minLength: 1
+          title: Url
+          type: string
+        name:
+          title: Name
+          type: string
+        primary_color:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Primary Color
+        nationality:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Nationality
+        country_code:
+          anyOf:
+          - maxLength: 3
+            type: string
+          - type: 'null'
+          default: null
+          title: Country Code
+        country_flag:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: Country Flag
+        wikipedia:
+          anyOf:
+          - format: uri
+            maxLength: 2083
+            minLength: 1
+            type: string
+          - type: 'null'
+          default: null
+          title: Wikipedia
+        seasons:
+          items:
+            $ref: '#/components/schemas/TeamSeason'
+          title: Seasons
+          type: array
+      required:
+      - id
+      - url
+      - name
+      - seasons
+      title: TeamSummary
+      type: object
+  securitySchemes:
+    knoxApiToken:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"
+tags:
+- name: Alpha
+  description: Composed endpoints combining multiple data sources.
+- name: Alpha - Core
+  description: Core table-mapped endpoints for direct data access.
